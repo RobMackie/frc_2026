@@ -75,7 +75,7 @@ Conventions:
 | Diagram | Question it answers | Status |
 |---|---|---|
 | Class diagrams (Inline vs Classes vs Timed) | What are the pieces and how do the types relate? | todo |
-| Object diagram after `robotInit` | What has to be set up so a command and subsystem are connected and active? | todo |
+| Object diagram after `robotInit` | What has to be set up so a command and subsystem are connected and active? | **draft for review** (Classes): `diagrams/classes-objects-after-boot.puml` |
 | Sequence: operator holds right bumper (LaunchSequence), then releases | What happens from button press to motor, tick by tick? | todo |
 | Sequence: one scheduler tick | What does `CommandScheduler.run()` do every 20 ms? | todo |
 | Sequence: startup / bindings | How does `Main` → `Robot` → `RobotContainer` build everything? | todo |
@@ -295,3 +295,19 @@ follower setting as REVLib holds them), and ran both.
       - Possible deliverables: a howto, and a sequence diagram of "auto selected
         → path followed → mechanism command triggered at an event marker".
 - [ ] In a few weeks: install WPILib 2027 (and see how much of this carries over).
+- **First diagram: object diagram, Classes version, after `robotInit()`**
+  (`diagrams/classes-objects-after-boot.puml` + `.png`). Shows every instance
+  and who references whom, plus the four connections a button press needs to
+  reach a motor: ① subsystem registered (automatic, in SubsystemBase's
+  constructor), ② command requires its subsystem, ③ command bound to a button
+  or set as a default, ④ `robotPeriodic()` calls `CommandScheduler.run()`.
+  - Before drawing, verified each framework detail in the WPILib 2026.2.1
+    **source** (the `-sources.jar` under `C:\Users\Public\wpilib\2026\maven`),
+    rather than from memory: self-registration, the default button loop,
+    `whileTrue` = schedule on press / cancel on release, `withTimeout` =
+    ParallelRaceGroup + WaitCommand, `run()` = RunCommand, groups require the
+    union of their children's requirements, and the order of steps inside
+    `CommandScheduler.run()` (subsystem periodic → poll buttons → execute /
+    isFinished / end → queued schedules → default commands).
+  - Point the diagram makes visible: RobotContainer *creates* the commands but
+    keeps no reference to them; only the scheduler's bindings do.

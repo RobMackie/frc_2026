@@ -5,6 +5,9 @@ rendered `.png` next to each. Framework behavior shown in them was checked
 against the WPILib 2026.2.1 source; times and voltages come from the
 simulation tests (`kitbot/*/build/sim/`).
 
+To see the **code** behind each diagram, read
+`engineering-notebook/code-walkthrough.md`.
+
 Edit with live preview: `plantuml diagrams/<name>.puml` (see
 `engineering-notebook/howto-plantuml.md`).
 

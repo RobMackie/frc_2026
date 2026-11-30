@@ -13,6 +13,8 @@ This is a private working repo, not team competition code.
 | `kitbot/2026KitBotTimed/` | the same robot written in TimedRobot "iterative" style (no commands), for comparison. Start with `Robot.java` |
 | `diagrams/` | UML diagrams (PlantUML first; Mermaid comparisons later) explaining how the code works |
 | `engineering-notebook/` | `journal.md` (decisions, progress, next steps) and `howto-*.md` notes |
+| `engineering-notebook/code-walkthrough.md` | **Start here for the code:** each idea in the diagrams, shown in the actual lines of all three versions |
+| `engineering-notebook/howto-simulation-for-students.md` | Recording what the robot code does, without a robot (and driving the simulator with a controller) |
 
 The first commit is FIRST's code exactly as downloaded; later commits show every
 change we made, so the history is part of the explanation.

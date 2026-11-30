@@ -96,6 +96,8 @@ confirmed on a real robot yet.
    ends immediately, but `driveArcade` is built with `this.run(...)`, which
    never finishes. The robot drives about 0.28 s, then does nothing for the
    rest of autonomous.
+   *Fix tested in simulation (2026-11-30):* `.withTimeout(0.02)` on that step
+   makes the auto drive, spin up at 0.30 s, launch at 1.30 s, stop at ~10.3 s.
 2. **The two autos differ.** *Confirmed in simulation.* Inline is meant to
    drive, stop, spin up 1 s, launch 9 s, stop (but see 1). Classes drives
    0.25 s, then launches for 10 s **without spinning up**: fuel is pushed into a
@@ -288,7 +290,7 @@ follower setting as REVLib holds them), and ran both.
 - [ ] **Mentor:** try the interactive simulator (`simulateJava`) with a real Xbox controller. A good hands-on check, and a possible student demo.
 - [x] Run the simulation scenarios against the students' `rat` branch. *(2026-11-29; see "Simulation of the `rat` branch")*
 - [ ] **Mentor:** confirm with the students which roller is on CAN 5 vs 6 (REV Hardware Client), and tell them about findings 2, 3 and 6.
-- [ ] **Claude: code walkthrough (mentor request, 2026-11-29).** Put each diagram
+- [x] **Claude: code walkthrough (mentor request, 2026-11-29; done 2026-11-30: [code-walkthrough.md](code-walkthrough.md)).** Put each diagram
       element next to the lines of code that create it, for Timed, Classes and
       Inline side by side. For example, `extends SubsystemBase` → ① registered;
       `addRequirements` / `run()` → ② requires; `.whileTrue(new Intake(...))` /
@@ -419,3 +421,26 @@ follower setting as REVLib holds them), and ran both.
     come from memory of the Sim GUI, not checked against 2026; the text says
     names may shift a little.
 - Noted the next big task: **code walkthrough** (see Next steps).
+
+### 2026-11-30: Code walkthrough
+- **[code-walkthrough.md](code-walkthrough.md):** each diagram idea shown in the
+  actual lines of Timed, Classes and Inline side by side, with GitHub line
+  links. Sections: where things live; startup; the 20 ms heartbeat (④);
+  ownership; ① `extends SubsystemBase`; ② `addRequirements` vs `this.run(...)`;
+  ③ `whileTrue` vs if/else; default commands vs the final `else`; launch three
+  ways; the lifecycle methods in text, with a factory table; autonomous three
+  ways; Java shapes (lambdas run *later*, suppliers, chaining); and a "button
+  does nothing" search checklist.
+  - Checked in WPILib source what each factory builds: `run` → RunCommand,
+    `runOnce` → InstantCommand, `runEnd` → FunctionalCommand (execute + end,
+    never finishes), `startEnd` → StartEndCommand, `andThen` →
+    SequentialCommandGroup, `finallyDo` → wrapper adding to `end()`.
+  - A shape difference this exposed: Classes `Intake` sets the rollers once
+    (initialize); Inline's `runEnd(() -> intake(), ...)` sets them every tick
+    (execute), so Inline picks up live dashboard tuning while the button is
+    held.
+  - **Tested the fix for finding 1** in a scratch copy of Inline: adding
+    `.withTimeout(0.02)` to the stuck "stop" step makes the auto work as FIRST
+    intended. (Not applied to the repo's copy of FIRST's code.)
+- Links to the walkthrough and the student simulation howto added to `README.md`
+  and `diagrams/README.md`.

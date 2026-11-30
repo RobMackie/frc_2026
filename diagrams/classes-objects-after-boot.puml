@@ -13,6 +13,9 @@
 
 title KitBot (Classes version): the objects that exist after robotInit()\nand the connections that make a button press reach a motor
 
+' Line style: curved (PlantUML default). For straight right-angle lines add:
+'   skinparam linetype ortho
+' (Tried 2026-11-29: at this size ortho crosses more lines and labels collide.)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 12

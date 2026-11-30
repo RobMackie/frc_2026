@@ -43,6 +43,8 @@ Conventions:
 | D10 | First commit = FIRST's code byte-for-byte as downloaded; our changes come in later commits | The history itself documents what we changed and why |
 | D11 | `2026KitBotTimed` design: `TimedRobot`; plain classes `Drivetrain` and `FuelMechanism` (no SubsystemBase); one flat package; no WPILibNewCommands vendordep; teleop is an if/else chain checked every 20 ms; launch spin-up uses a `Timer` started on the button-press edge; autonomous is a timeline on a `Timer` | Every part of the robot's behavior can be read top to bottom in `teleopPeriodic()` and `autonomousPeriodic()` |
 | D12 | The Timed version does what FIRST's code is **meant** to do, not what its bugs do. Autonomous = drive, spin up, launch (Inline's intent). Dashboard names are defined once as constants, so the key typos (Finding 3) can't happen | It's a reference for "what correct looks like"; each difference is commented in the code |
+| D14 | Diagrams come in pairs: a **simple** one (one command, one subsystem) to walk through with a student, and a **full** one to answer "what about the rest of the robot?" | Mentor feedback: the full object diagram nearly read as "too complicated" at first sight, even to an experienced engineer, though its detail turned out to be valuable |
+| D15 | Line style per diagram: straight (`skinparam linetype ortho`) where it stays clean (small diagrams), curved where straight lines cross and collide (large ones). Each file has a comment showing how to switch | Preferences vary by audience; it's a one-line change |
 | D13 | Claude Code permissions for this repo live in `~/pt_repo/.claude/settings.local.json`; sessions start from `~/pt_repo` | Claude is (rightly) blocked from editing its own permission settings, so the mentor applied the change. Saved memory is tied to the `~/pt_repo` project |
 
 ## Discarded alternatives
@@ -75,7 +77,7 @@ Conventions:
 | Diagram | Question it answers | Status |
 |---|---|---|
 | Class diagrams (Inline vs Classes vs Timed) | What are the pieces and how do the types relate? | todo |
-| Object diagram after `robotInit` | What has to be set up so a command and subsystem are connected and active? | **draft for review** (Classes): `diagrams/classes-objects-after-boot.puml` |
+| Object diagram after `robotInit` | What has to be set up so a command and subsystem are connected and active? | **drafts for review** (Classes): simple `diagrams/classes-objects-one-command.puml` (one button, one command, one subsystem: start here) and full `diagrams/classes-objects-after-boot.puml` (whole robot) |
 | Sequence: operator holds right bumper (LaunchSequence), then releases | What happens from button press to motor, tick by tick? | todo |
 | Sequence: one scheduler tick | What does `CommandScheduler.run()` do every 20 ms? | todo |
 | Sequence: startup / bindings | How does `Main` → `Robot` → `RobotContainer` build everything? | todo |
@@ -311,3 +313,17 @@ follower setting as REVLib holds them), and ran both.
     isFinished / end → queued schedules → default commands).
   - Point the diagram makes visible: RobotContainer *creates* the commands but
     keeps no reference to them; only the scheduler's bindings do.
+- **Mentor feedback on the full object diagram:** a lot of good information, but
+  it nearly read as "too complicated" at first sight. Response:
+  - Added a **simple** version (`classes-objects-one-command.puml`): one
+    button, one command (Intake), one subsystem, the same four numbered
+    connections, straight lines. To walk through with a student first (D14).
+  - Tried straight lines on the full diagram: worse at that size (crossings,
+    colliding labels), so it stays curved (D15).
+- **Mentor question: how are bindings expressed, and does the scheduler start a
+  command when its input becomes true, or is the command already scheduled and
+  watching the input?** Answer: the scheduler watches. A binding is a small
+  edge-detecting object in the scheduler's button loop; on a change it calls
+  `schedule()` or `cancel()`. Commands are passive until started. Written up,
+  with WPILib source excerpts, in
+  [concepts-bindings-and-scheduling.md](concepts-bindings-and-scheduling.md).

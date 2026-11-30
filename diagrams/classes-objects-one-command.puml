@@ -1,0 +1,75 @@
+@startuml
+' KitBot (Classes version), simplified: ONE subsystem and ONE command.
+' The same four connections as classes-objects-after-boot.puml, which shows
+' the whole robot at once. Use this one first; pull out the full one when
+' someone asks "but what about the rest of the robot?"
+
+title What has to exist for one button to run one command\n(KitBot Classes version: operator left bumper → Intake → fuel rollers)
+
+' Line style: straight right-angle lines (ortho). Delete the next line for curved lines.
+skinparam linetype ortho
+skinparam nodesep 90
+skinparam ranksep 80
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ObjectBorderColor #555555
+skinparam ArrowColor #444444
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam object {
+  BackgroundColor<<ours>> #DCEBFA
+  BackgroundColor<<command>> #DFF3E0
+  BackgroundColor<<framework>> #EEEEEE
+  BackgroundColor<<hardware>> #FCE9D6
+}
+hide stereotype
+
+object "robot : Robot" as robot <<ours>> {
+  robotPeriodic(): <b>④</b> scheduler.run() every 20 ms
+}
+object "CommandScheduler" as sched <<framework>> {
+  registered subsystems = { fuelSubsystem }
+  bindings = { left bumper → whileTrue(:Intake) }
+}
+object "m_robotContainer : RobotContainer" as rc <<ours>>
+object "operatorController : CommandXboxController" as op <<framework>> {
+  port = 1
+  (created by RobotContainer)
+}
+object "fuelSubsystem : CANFuelSubsystem" as fuel <<ours>>
+object ":Intake" as intake <<command>> {
+  initialize(): set both rollers
+  end(): stop both rollers
+}
+object "feederRoller : SparkMax" as feeder <<hardware>> {
+  CAN ID = 6
+}
+object "intakeLauncherRoller : SparkMax" as launcher <<hardware>> {
+  CAN ID = 5
+}
+
+robot -down-> rc : creates
+robot -down-> sched : <b>④</b>
+rc -down-> fuel : creates
+fuel -down-> feeder
+fuel -down-> launcher
+
+sched -down-> fuel : <b>①</b>
+sched -down-> intake : <b>③</b>
+sched -right-> op : polls\nbutton
+intake .left.> fuel : <b>②</b>
+
+legend bottom
+  <b>Four connections, all needed:</b>
+  <b>①</b> registered: CANFuelSubsystem extends SubsystemBase, whose constructor registers it. (Automatic.)
+  <b>②</b> requires: Intake's constructor calls addRequirements(fuelSubsystem).
+  <b>③</b> bound: RobotContainer.configureBindings() says operatorController.leftBumper().whileTrue(new Intake(fuelSubsystem)).
+  <b>④</b> scheduler runs: Robot.robotPeriodic() calls CommandScheduler.getInstance().run().
+
+  The scheduler, not the command, watches the button. Press: the scheduler starts Intake (initialize).
+  Release: the scheduler cancels it (end). In between, Intake does nothing on its own.
+
+  <back:#DCEBFA> KitBot code </back>  <back:#DFF3E0> command </back>  <back:#EEEEEE> WPILib </back>  <back:#FCE9D6> motor controller </back>
+endlegend
+@enduml

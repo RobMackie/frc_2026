@@ -44,3 +44,18 @@ java -jar ~/bin/libs/plantuml-1.2025.7.jar -checkonly diagrams/*.puml  # syntax 
 | State | `state`, `[*] -->` | Command lifecycle |
 
 Reference: https://plantuml.com/ (each diagram type has its own page).
+
+## Line style
+
+PlantUML draws curved lines by default. For straight right-angle lines, add
+near the top of the file:
+
+```
+skinparam linetype ortho
+skinparam nodesep 90    ' more horizontal space between boxes
+skinparam ranksep 80    ' more vertical space between rows
+```
+
+Works well for small diagrams. On large ones, straight lines can cross more and
+labels can land on top of lines; keep labels short (e.g. just "①") and move
+longer text into the boxes or the legend.

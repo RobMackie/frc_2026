@@ -80,3 +80,24 @@ To watch another motor, add `.watch("name", "field.path.from.Robot")` in `setUp(
   cd /mnt/c && powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Select ProcessId,CommandLine"
   /mnt/c/Users/Public/wpilib/2026/jdk/bin/jstack.exe <pid>
   ```
+
+## Run the scenarios against someone else's branch (e.g. a student branch)
+
+What we did for the team's `2026FallKitBot` `rat` branch (a Classes-style project):
+
+1. Export the branch into a scratch folder **outside this repo** on the Windows
+   drive (Gradle runs from Windows), e.g. `%TEMP%\frc_sim\team-rat`:
+   ```bash
+   git -C <clone> archive origin/rat | tar x -C /mnt/c/Users/rob.mackie/AppData/Local/Temp/frc_sim/team-rat
+   ```
+2. Copy in `SimHarness.java` and the **Classes** `KitBotSimTest.java` (same field
+   paths, if the students haven't renamed fields).
+3. Optional: a hardware-report test that prints each motor object's
+   `getDeviceId()`, `configAccessor.getInverted()`, `isFollower()` and
+   `configAccessor.getFollowerModeLeaderId()`. This shows which CAN ID plays
+   which role, which is what matters when motors spin the wrong way.
+4. Run `gradlew.bat test`, then compare `build/sim/*.txt` with the
+   FIRST/`main` run.
+
+Remember: the simulation shows what each *CAN ID* is told to do. It cannot see
+which physical roller is wired to which CAN ID.

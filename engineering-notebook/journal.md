@@ -140,12 +140,47 @@ wrong constant? The intake roller spins up correctly, then reverses.* Notes:
   the feeder.
 - The branch **swapped the fuel CAN IDs (5↔6)**. `inverted(true)` and the current
   limits are attached to the Java object, so they follow the ID to the other
-  physical motor.
+  physical motor. *(Correction: an earlier version of this note said the
+  11-11 commit did this. That commit only swapped the right drive IDs 3↔4;
+  the fuel swap is in the 11-27 commit.)*
 - A change to `Launch.java` (fallback `12`) has **no effect**: the subsystem
   already posts that dashboard name with 9, so the fallback is never used.
 - Students reportedly got two KitBots collecting and shooting on 2026-11-28; how
   they fixed it is unknown, and it may not be pushed. → Ask, then diagram the
   LaunchSequence anyway (it's the first planned sequence + timing diagram).
+
+**Simulation of the `rat` branch (2026-11-29).** Exported the team's `main`
+and `rat` branches into a scratch folder outside this repo, added our Classes
+sim tests plus a hardware report (each motor object's CAN ID, `inverted`, and
+follower setting as REVLib holds them), and ran both.
+
+| Commit | Change |
+|---|---|
+| 11-11 | Right drive IDs 3↔4 (leader/follower swapped) |
+| 11-25 | `LAUNCHING_LAUNCHER_VOLTAGE` 10.6 → −10.6; Launch feeder fallback → −12 |
+| 11-27 | Launcher voltage back to 10.6; **fuel IDs swapped** (feeder 6→5, intake/launcher 5→6); fallback → 12 |
+
+- **Per code role, `rat` behaves exactly like FIRST's code.** All timelines
+  match `main` (within the usual one-loop jitter). The only changes still in
+  effect are which CAN ID plays which role.
+- **The ID swap fits the 11-25 symptom.** Before it, the only roller the code
+  reverses during the launch sequence is the *feeder* (−6 V → +9 V). So the
+  roller seen "spinning up, then reversing" was being driven as the feeder.
+  The likely explanation is that on their robot the intake/launcher motor is on
+  CAN 6 and the feeder on CAN 5, opposite to FIRST's numbering. This is
+  **inferred**, since simulation can't see wiring. Confirm with REV Hardware
+  Client: spin each CAN ID and see which roller moves.
+- The 11-25 sign flip couldn't fix it: it changes the launcher's direction in
+  both spin-up and launch, not the reversal between them. Reverting it on 11-27
+  was right.
+- The right drive leader/follower swap is harmless: both motors drive the same
+  gearbox, and the follower copies the leader.
+- `rat` still has the Classes-version bugs: autonomous without spin-up
+  (finding 2), interrupted intake not resuming (finding 6), and the `SpinUp`
+  dashboard name typo (finding 3).
+- Two ways forward for the students: keep their fix (correct for their
+  robot), or renumber the controllers to FIRST's IDs in REV Hardware Client so
+  their code stays identical to FIRST's.
 
 ---
 
@@ -244,7 +279,8 @@ wrong constant? The intake roller spins up correctly, then reverses.* Notes:
 - [ ] **Claude:** object diagram, then LaunchSequence sequence and timing diagrams, then the rest of the diagram plan.
 - [x] Simulation tests for all three versions; finding 1 confirmed, the Timed version checked. *(2026-11-29)*
 - [ ] **Mentor:** try the interactive simulator (`simulateJava`) with a real Xbox controller. A good hands-on check, and a possible student demo.
-- [ ] Optional: run the simulation scenarios against the students' `rat` branch (their CAN ID swap and constants) to check motor directions without a robot.
+- [x] Run the simulation scenarios against the students' `rat` branch. *(2026-11-29; see "Simulation of the `rat` branch")*
+- [ ] **Mentor:** confirm with the students which roller is on CAN 5 vs 6 (REV Hardware Client), and tell them about findings 2, 3 and 6.
 - [ ] Later: compare PlantUML vs Mermaid on one real diagram (D5).
 - [ ] **Path planning for 2027 (mentor request, 2026-11-29):** learn the
       2027 replacements for **PathWeaver** well enough to help students use them.

@@ -10,7 +10,7 @@ This is a private working repo, not team competition code.
 |---|---|
 | `kitbot/2026KitBotInline/` | FIRST's 2026 KitBot, command-based, commands written as *inline factories* |
 | `kitbot/2026KitBotClasses/` | FIRST's 2026 KitBot, command-based, *one class per command* |
-| `kitbot/2026KitBotTimed/` | *(planned)* the same robot written in TimedRobot "iterative" style, for comparison |
+| `kitbot/2026KitBotTimed/` | the same robot written in TimedRobot "iterative" style (no commands), for comparison. Start with `Robot.java` |
 | `diagrams/` | UML diagrams (PlantUML first; Mermaid comparisons later) explaining how the code works |
 | `engineering-notebook/` | `journal.md` (decisions, progress, next steps) and `howto-*.md` notes |
 

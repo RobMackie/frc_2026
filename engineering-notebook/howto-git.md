@@ -41,21 +41,44 @@ We don't use Git Credential Manager (shared laptop). Instead:
 2. Save it in WSL (never paste it into chat or commit it):
    ```bash
    mkdir -p ~/.secrets && chmod 700 ~/.secrets
-   nano ~/.secrets/frc_2026.token      # paste the token, save
+   vim ~/.secrets/frc_2026.token       # paste the token, :wq
    chmod 600 ~/.secrets/frc_2026.token
    ```
-3. Repo-local credential helper. It only applies to this repo; the token is
-   read at push time and never stored in Git's config:
+3. A small WSL helper script answers Git's credential request. It's not in the
+   repo, and the token is read at push time and never stored in Git's config.
+   `~/.secrets/frc_2026-credential.sh` (chmod 700):
    ```bash
-   git.exe config credential.helper ""     # clear inherited helpers for this repo
-   git.exe config --add credential.helper "!f() { test \"\$1\" = get && echo username=x-access-token && echo password=\$(wsl.exe cat /home/rmackie/.secrets/frc_2026.token | tr -d '\\r'); }; f"
+   #!/bin/bash
+   [ "$1" = get ] || exit 0
+   cat >/dev/null   # consume the request Git sends on stdin
+   echo "username=x-access-token"
+   echo "password=$(cat "$HOME/.secrets/frc_2026.token")"
    ```
-   *(To be verified at first push; this section will be updated with what actually worked.)*
-4. When the token expires: generate a new one and overwrite the file. Nothing else changes.
+4. Point **this repo only** at it (verified working 2026-11-29):
+   ```bash
+   cd /mnt/c/Users/rob.mackie/Documents/frc_2026
+   git.exe config --local credential.helper ""      # empty entry = ignore the system-wide 'manager' (GCM)
+   git.exe config --local --add credential.helper "!MSYS_NO_PATHCONV=1 wsl.exe -e bash /home/rmackie/.secrets/frc_2026-credential.sh"
+   git.exe config --local credential.useHttpPath true
+   ```
+   Check: `git.exe config --show-origin --get-all credential.helper` should list
+   the system `manager`, then an empty `.git/config` entry, then ours.
+   Test without changing anything: `GIT_TERMINAL_PROMPT=0 git.exe ls-remote origin`
+   (exit code 0 means authenticated).
+5. When the token expires: generate a new one and overwrite
+   `~/.secrets/frc_2026.token`. Nothing else changes.
+
+**Gotcha (cost us one try):** Git for Windows runs `!` helpers through its own
+MSYS bash, which rewrites any argument that looks like a Unix path.
+`/home/rmackie/...` became `C:/Program Files/Git/home/rmackie/...`, which
+gave "No such file or directory". `MSYS_NO_PATHCONV=1` turns that rewriting off.
+
+**Working from Windows directly** (PowerShell, VS Code): the same helper works,
+because it's in the repo's `.git/config` and calls `wsl.exe` itself.
 
 ## Remote
 
 ```bash
-git.exe remote add origin https://github.com/<user>/frc_2026.git
+git.exe remote add origin https://github.com/RobMackie/frc_2026.git   # done 2026-11-29
 git.exe push -u origin main
 ```

@@ -1,0 +1,131 @@
+@startuml
+' KitBot (Classes version): the classes and how they relate.
+' A class diagram shows TYPES (the code you write), not the objects made from
+' them at run time (see classes-objects-*.puml for those).
+' Only the members that matter for understanding are shown.
+
+title KitBot (Classes version): class diagram
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #444444
+skinparam ClassBorderColor #555555
+skinparam ClassBackgroundColor #DCEBFA
+skinparam PackageBorderColor #999999
+skinparam PackageFontColor #555555
+skinparam class {
+  BackgroundColor<<wpilib>> #EEEEEE
+  BackgroundColor<<command>> #DFF3E0
+  BackgroundColor<<rev>> #FCE9D6
+}
+hide empty members
+hide circle
+hide stereotype
+set separator none
+
+' WPILib / REVLib classes (grey / orange) are not in a package box, so the
+' layout can place each one next to the classes that use it.
+class TimedRobot <<wpilib>>
+class SubsystemBase <<wpilib>>
+class Command <<wpilib>> {
+  initialize()
+  execute()
+  isFinished(): boolean
+  end(interrupted)
+}
+class SequentialCommandGroup <<wpilib>>
+class CommandXboxController <<wpilib>>
+class SparkMax <<rev>>
+
+package "frc.robot" {
+  class Main {
+    main()
+  }
+  class Robot {
+    robotInit()
+    robotPeriodic()
+    autonomousInit()
+    teleopInit()
+  }
+  class RobotContainer {
+    configureBindings()
+    getAutonomousCommand(): Command
+  }
+  class Constants
+}
+
+package "frc.robot.subsystems" {
+  class CANDriveSubsystem {
+    driveArcade(xSpeed, zRotation)
+  }
+  class CANFuelSubsystem {
+    setIntakeLauncherRoller(volts)
+    setFeederRoller(volts)
+    stop()
+  }
+}
+
+package "frc.robot.commands" {
+  class Drive <<command>>
+  class AutoDrive <<command>>
+  class Intake <<command>>
+  class Eject <<command>>
+  class SpinUp <<command>>
+  class Launch <<command>>
+  class LaunchSequence <<command>>
+  class ExampleAuto <<command>>
+}
+
+' --- "is a kind of" (extends)
+Robot -left-|> TimedRobot
+CANDriveSubsystem -right-|> SubsystemBase
+CANFuelSubsystem -right-|> SubsystemBase
+' One representative arrow each (see the note): 8 identical arrows only add crossings.
+Intake -up-|> Command
+SequentialCommandGroup -right-|> Command
+LaunchSequence -up-|> SequentialCommandGroup
+
+' --- "owns" (creates and keeps)
+Main ..> Robot : starts
+Robot *-- RobotContainer
+RobotContainer *-- CANDriveSubsystem
+RobotContainer *-- CANFuelSubsystem
+RobotContainer *-- "2" CommandXboxController
+CANDriveSubsystem *-down- "4" SparkMax
+CANFuelSubsystem *-down- "2" SparkMax
+
+' --- "uses" (keeps a reference to something it didn't create)
+Drive --> CANDriveSubsystem
+Drive --> CommandXboxController
+AutoDrive --> CANDriveSubsystem
+Intake --> CANFuelSubsystem
+Eject --> CANFuelSubsystem
+SpinUp --> CANFuelSubsystem
+Launch --> CANFuelSubsystem
+
+' --- "creates or contains, but doesn't keep"
+RobotContainer ..> Intake : creates
+LaunchSequence ..> SpinUp : contains
+LaunchSequence ..> Launch : contains
+ExampleAuto ..> AutoDrive : contains
+ExampleAuto ..> Launch : contains
+
+note top of LaunchSequence
+  <b>Every command class extends a WPILib command class.</b>
+  Only one arrow of each kind is drawn:
+  Drive, AutoDrive, Intake, Eject, SpinUp, Launch
+  extend <b>Command</b>; LaunchSequence and ExampleAuto
+  extend <b>SequentialCommandGroup</b> (itself a Command).
+end note
+
+legend bottom left
+  <b>How to read the arrows</b>
+  A ──▷ B  (hollow triangle)   A <b>is a kind of</b> B: "class A extends B". Intake is a Command.
+  A ◆── B  (filled diamond at A)   A <b>owns</b> B: A creates B and keeps it. RobotContainer owns the subsystems.
+  A ──> B  (plain arrow)   A <b>uses</b> B: A keeps a reference to a B it was given. Intake uses CANFuelSubsystem.
+  A ┄┄> B  (dashed arrow)   A <b>creates or contains</b> B but doesn't keep a reference.
+  "2", "4": how many. Only one "creates" arrow is drawn: RobotContainer creates all the commands.
+  <back:#DCEBFA> our code </back>  <back:#DFF3E0> our commands </back>  <back:#EEEEEE> WPILib </back>  <back:#FCE9D6> REVLib </back>
+endlegend
+@enduml

@@ -1,0 +1,92 @@
+@startuml
+' KitBot (Timed version, ours): every object that exists once the Robot is
+' constructed, and who holds a reference to whom. Compare with
+' classes-objects-after-boot.puml (command-based): no RobotContainer, no
+' subsystems, no command objects, no scheduler, no bindings.
+' In this version everything is created by Robot's field initializers
+' (when "new Robot()" runs), before robotInit().
+
+title KitBot (Timed version): the objects that exist after startup
+
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ObjectBorderColor #555555
+skinparam ArrowColor #444444
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam object {
+  BackgroundColor<<ours>> #DCEBFA
+  BackgroundColor<<framework>> #EEEEEE
+  BackgroundColor<<hardware>> #FCE9D6
+}
+hide stereotype
+
+object "robot : Robot" as robot <<ours>> {
+  launchWasHeld = false
+  teleopPeriodic(): reads buttons, calls fuel / drivetrain
+}
+note right of robot
+  <b>The only connection that matters:</b>
+  TimedRobot calls robot.teleopPeriodic() /
+  autonomousPeriodic() every 20 ms. Everything
+  else is ordinary method calls from there.
+end note
+
+object "driver : XboxController" as drv <<framework>> {
+  port = 0
+}
+object "operator : XboxController" as opr <<framework>> {
+  port = 1
+}
+object "launchTimer : Timer" as lt <<framework>>
+object "autoTimer : Timer" as at <<framework>>
+
+object "drivetrain : Drivetrain" as dt <<ours>>
+object "fuel : FuelMechanism" as fuel <<ours>>
+object "drive : DifferentialDrive" as dd <<framework>>
+
+object "leftLeader : SparkMax" as ll <<hardware>> {
+  CAN 1, inverted
+}
+object "leftFollower : SparkMax" as lf <<hardware>> {
+  CAN 2, follows 1
+}
+object "rightLeader : SparkMax" as rl <<hardware>> {
+  CAN 3
+}
+object "rightFollower : SparkMax" as rf <<hardware>> {
+  CAN 4, follows 3
+}
+object "feederRoller : SparkMax" as feeder <<hardware>> {
+  CAN 6
+}
+object "intakeLauncherRoller : SparkMax" as launcher <<hardware>> {
+  CAN 5, inverted
+}
+
+robot -down-> drv
+robot -down-> opr
+robot -down-> lt
+robot -down-> at
+robot -down-> dt
+robot -down-> fuel
+dt -down-> dd
+dd -down-> ll
+dd -down-> rl
+dt -down-> lf
+dt -down-> rf
+fuel -down-> feeder
+fuel -down-> launcher
+
+legend bottom
+  Arrows: "holds a reference to". Everything here is created by Robot's fields when <i>new Robot()</i> runs.
+  <b>Compared with the command-based version:</b> no RobotContainer, no subsystems registered with a scheduler,
+  no command objects, no bindings, no default commands. If a button does nothing, the place to look is
+  Robot.teleopPeriodic(): that's where every button is read and every action is chosen, every 20 ms.
+  <back:#DCEBFA> our code </back>  <back:#EEEEEE> WPILib </back>  <back:#FCE9D6> motor controllers </back>
+endlegend
+@enduml

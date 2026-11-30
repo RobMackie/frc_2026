@@ -1,0 +1,80 @@
+@startuml
+' KitBot (Timed version, ours): the classes and how they relate.
+' Same robot as the two command-based versions; no commands, no subsystems,
+' no scheduler. Compare with classes-class-diagram.puml.
+
+title KitBot (Timed version): class diagram
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #444444
+skinparam ClassBorderColor #555555
+skinparam ClassBackgroundColor #DCEBFA
+skinparam PackageBorderColor #999999
+skinparam PackageFontColor #555555
+skinparam class {
+  BackgroundColor<<wpilib>> #EEEEEE
+  BackgroundColor<<rev>> #FCE9D6
+}
+hide empty members
+hide circle
+hide stereotype
+set separator none
+
+package "WPILib / REVLib (not our code)" {
+  class TimedRobot <<wpilib>>
+  class XboxController <<wpilib>>
+  class Timer <<wpilib>>
+  class DifferentialDrive <<wpilib>>
+  class SparkMax <<rev>>
+}
+
+package "frc.robot" {
+  class Main {
+    main()
+  }
+  class Robot {
+    autonomousInit()
+    autonomousPeriodic()
+    teleopInit()
+    teleopPeriodic()
+    disabledInit()
+  }
+  class Drivetrain {
+    arcadeDrive(xSpeed, zRotation)
+    stop()
+  }
+  class FuelMechanism {
+    intake()
+    eject()
+    spinUp()
+    launch()
+    stop()
+  }
+  class Constants
+}
+
+Robot -up-|> TimedRobot
+
+Main ..> Robot : starts
+Robot *-- Drivetrain
+Robot *-- FuelMechanism
+Robot *-- "2" XboxController
+Robot *-- "2" Timer : launchTimer,\nautoTimer
+Drivetrain *-- DifferentialDrive
+Drivetrain *-- "4" SparkMax
+FuelMechanism *-- "2" SparkMax
+
+legend bottom left
+  <b>How to read the arrows</b>
+  A ──▷ B  (hollow triangle)   A <b>is a kind of</b> B: "class A extends B".
+  A ◆── B  (filled diamond at A)   A <b>owns</b> B: A creates B and keeps it.
+  A ┄┄> B  (dashed arrow)   A creates or calls B but doesn't keep a reference.
+
+  <b>Compared with the command-based versions:</b> Robot owns everything directly (no RobotContainer),
+  Drivetrain and FuelMechanism are plain classes (not subsystems), and there are no command classes.
+  All the behavior is in Robot.teleopPeriodic() and Robot.autonomousPeriodic().
+  <back:#DCEBFA> our code </back>  <back:#EEEEEE> WPILib </back>  <back:#FCE9D6> REVLib </back>
+endlegend
+@enduml

@@ -1,0 +1,81 @@
+@startuml
+' One 20 ms loop of a command-based robot, in full: what TimedRobot does,
+' then the five steps inside CommandScheduler.run().
+' Example moment (KitBot Classes version, teleop): the driver is driving
+' (Drive is running as the drivetrain's default command) and the operator
+' presses the left bumper (intake) during this tick.
+'
+' Verified against WPILib 2026.2.1 source: IterativeRobotBase.loopFunc()
+' and CommandScheduler.run() / schedule() / initCommand().
+
+title One 20 ms loop, step by step\n(command-based; example: driving while the operator presses intake)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign left
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam ParticipantBorderColor #555555
+skinparam ArrowColor #444444
+skinparam SequenceGroupBorderColor #999999
+skinparam SequenceDividerBackgroundColor #EEEEEE
+skinparam SequenceDividerFontStyle bold
+
+participant "TimedRobot\nloop (WPILib)" as loop #EEEEEE
+participant "robot : Robot" as robot #DCEBFA
+participant "CommandScheduler" as sched #EEEEEE
+participant "subsystems\n(drive, fuel)" as subs #DCEBFA
+participant "bindings\n(button loop)" as bind #EEEEEE
+participant ":Drive\n(running)" as cmdDrive #DFF3E0
+participant ":RunCommand stop\n(fuel default, running)" as cmdStop #DFF3E0
+participant ":Intake" as cmdIntake #DFF3E0
+participant "SPARK MAXes" as sparks #FCE9D6
+
+== TimedRobot.loopFunc(), every 20 ms ==
+loop -> loop : DriverStation.refreshData()\n(new joystick and button values)
+loop -> robot : teleopPeriodic()  (empty in the KitBot)
+loop -> robot : robotPeriodic()
+robot -> sched : <b>run()</b>
+
+group step 1: subsystem periodic()
+  sched -> subs : drive.periodic(), fuel.periodic()  (both empty in the KitBot)
+end
+
+group step 2: poll bindings
+  sched -> bind : run every binding
+  bind -> bind : left bumper: previous false, now <b>true</b>
+  bind -> sched : schedule(Intake)
+  sched -> cmdStop : end(interrupted = true)\n(Intake needs fuelSubsystem)
+  sched -> cmdIntake : initialize()
+  cmdIntake -> sparks : feeder −12 V, intake/launcher +10 V
+  note right of bind : All other bindings: no change, nothing happens.
+end
+
+group step 3: run every scheduled command
+  sched -> cmdDrive : execute()
+  cmdDrive -> cmdDrive : read driver sticks
+  cmdDrive -> sparks : arcadeDrive(speed, turn)
+  sched -> cmdDrive : isFinished()? no
+  sched -> cmdIntake : execute()  (empty)
+  sched -> cmdIntake : isFinished()? no
+  note right of sched : A command that answers <b>yes</b> here gets\nend(false) and is removed.
+end
+
+group step 4: apply schedules / cancels requested during step 3
+  note right of sched : none this tick
+end
+
+group step 5: default commands for free subsystems
+  note right of sched : drive: in use by Drive. fuel: in use by Intake.\nNothing to start this tick.
+end
+
+sched --> robot
+robot --> loop
+loop -> loop : SmartDashboard / LiveWindow / Shuffleboard updates,\nNetworkTables flush; then wait for the next 20 ms
+
+legend bottom
+  Everything above has to finish well inside 20 ms; if not, the console prints a loop overrun warning.
+  Commands' code only runs when the scheduler calls it (steps 2 and 3). Motors keep their last setpoint between loops.
+endlegend
+@enduml

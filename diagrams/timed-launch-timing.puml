@@ -1,0 +1,90 @@
+@startuml
+' KitBot (Timed version): holding the launch button for 2 s, as signals over
+' time. Values and times are the simulator's measurements
+' (kitbot/2026KitBotTimed/build/sim/teleop-launch.txt). Time unit: ms.
+' Companion to timed-launch-sequence.puml; compare with classes-launch-timing.puml.
+'
+' PlantUML notes (learned making this):
+'  - Voltages use "analog" signals so the levels are drawn to scale. Analog
+'    joins points with straight lines, so each change also gets a point one
+'    tick (20 ms) earlier at the old value; otherwise it draws a slow ramp.
+'  - Notes can't be attached to analog rows (UnsupportedOperationException);
+'    explanations go in the legend.
+'  - "robust" signals can't take quoted multi-word state names in a
+'    "has" declaration, and without one they stack levels in order of first
+'    appearance (so -6 V would be drawn above 0 V).
+'  - The time axis is hidden because it would label the helper points
+'    (480, 1480, ...); the highlight bands carry the times instead.
+
+title Holding the launch button for 2 seconds: what the motors do\n(KitBot Timed version, measured in simulation)
+
+<style>
+timingDiagram {
+  analog {
+    LineThickness 2.5
+    LineColor #1565C0
+  }
+}
+</style>
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+scale 500 as 160 pixels
+hide time-axis
+
+binary "Right bumper\n(launch button)" as btn
+concise "Branch taken in\nteleopPeriodic()" as cmd
+analog "Feeder roller\nvolts (CAN 6)" between -12 and 12 as feeder
+analog "Intake/launcher\nroller volts (CAN 5)" between -12 and 12 as launcher
+feeder ticks num on multiple 6
+launcher ticks num on multiple 6
+
+@0
+btn is low
+cmd is "else: stop()"
+feeder is 0
+launcher is 0
+
+@480
+feeder is 0
+launcher is 0
+
+@500
+btn is high
+cmd is "timer < 1 s: spinUp()"
+feeder is -6
+launcher is 10.6
+
+@1480
+feeder is -6
+
+@1500
+cmd is "launch()"
+feeder is 9
+
+@2480
+feeder is 9
+launcher is 10.6
+
+@2500
+btn is low
+cmd is "else: stop()"
+feeder is 0
+launcher is 0
+
+@3000
+feeder is 0
+launcher is 0
+
+highlight 500 to 1500 #E8F1FB : 0.50–1.50 s: spin-up (SPIN_UP_SECONDS = 1)
+highlight 1500 to 2500 #E8F5E9 : 1.50–2.50 s: launch (released at 2.50 s)
+
+legend bottom
+  <b>Feeder:</b> runs <b>backward</b> (−6 V) during spin-up to hold fuel away from the wheel,
+  then <b>reverses</b> (+9 V) to push fuel in. That reversal is on purpose.
+  <b>Launcher:</b> the same +10.6 V for spin-up and launch.
+  <b>Stopping:</b> both motors stop <b>at 2.50 s</b>, in the same loop that sees the release (the final else).
+
+  <b>Compared with the Classes version</b> (classes-launch-timing): the same voltages and times,
+  except the Classes version stops one 20 ms tick later (2.52 s), when its default command runs.
+endlegend
+@enduml

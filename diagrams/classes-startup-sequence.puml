@@ -1,0 +1,112 @@
+@startuml
+' KitBot (Classes version): what happens from main() until the 20 ms loop
+' starts. This is how everything in classes-objects-after-boot.puml gets
+' built and connected.
+'
+' Verified against WPILib 2026.2.1 source:
+'   RobotBase.runRobot(): robot = supplier.get(); robot.startCompetition()
+'   TimedRobot.startCompetition(): robotInit(); simulationInit() (sim only);
+'     "Robot program startup complete"; then loop: loopFunc() every 20 ms
+'   SubsystemBase(): CommandScheduler.registerSubsystem(this)
+'   CommandGenericHID.button(): Trigger on the scheduler's default button loop
+'   Trigger.whileTrue(): adds a binding to that loop
+'   CommandScheduler.setDefaultCommand(): requires the command to require
+'     the subsystem ("Default commands must require their subsystem!")
+' Java rule used here: field initializers run (in declaration order) before
+' the constructor body; a superclass constructor runs before the subclass's.
+
+title Startup: from main() to the first 20 ms loop\n(KitBot Classes version)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign left
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam ParticipantBorderColor #555555
+skinparam ArrowColor #444444
+skinparam SequenceGroupBorderColor #999999
+skinparam SequenceDividerBackgroundColor #EEEEEE
+skinparam SequenceDividerFontStyle bold
+
+participant "Main" as main #DCEBFA
+participant "RobotBase /\nTimedRobot\n(WPILib)" as base #EEEEEE
+participant "robot :\nRobot" as robot #DCEBFA
+participant "m_robotContainer :\nRobotContainer" as rc #DCEBFA
+participant "driveSubsystem :\nCANDriveSubsystem" as drive #DCEBFA
+participant "fuelSubsystem :\nCANFuelSubsystem" as fuel #DCEBFA
+participant "SPARK MAXes" as sparks #FCE9D6
+participant "operatorController :\nCommandXboxController" as op #EEEEEE
+participant "CommandScheduler" as sched #EEEEEE
+
+== JVM starts the program ==
+main -> base : RobotBase.startRobot(Robot::new)
+base -> robot ** : new Robot()
+note right of robot : Robot's fields are still null.\nNothing robot-specific is built yet.
+base -> robot : startCompetition()  (TimedRobot's)
+base -> robot : <b>robotInit()</b>
+
+== robotInit(): build everything ==
+robot -> rc ** : new RobotContainer()
+note right of rc
+  Java runs RobotContainer's <b>field initializers first</b>,
+  in the order they're written, then the constructor body.
+end note
+
+group field: driveSubsystem = new CANDriveSubsystem()
+  rc -> drive ** : new
+  drive -> sched : SubsystemBase(): <b>registerSubsystem(this)</b>  ①
+  drive -> sparks : new SparkMax × 4, new DifferentialDrive,\nconfigure() × 4 (follow, invert, current limit)
+end
+group field: fuelSubsystem = new CANFuelSubsystem()
+  rc -> fuel ** : new
+  fuel -> sched : SubsystemBase(): <b>registerSubsystem(this)</b>  ①
+  fuel -> sparks : new SparkMax × 2, configure() × 2
+  fuel -> fuel : SmartDashboard.putNumber(...) × 5\n(the tuning values)
+end
+group fields: controllers and chooser
+  rc -> op ** : new CommandXboxController(1)
+  note right of rc : (and driverController on port 0,\nand autoChooser = new SendableChooser)
+end
+
+group constructor body: configureBindings()
+  rc -> op : leftBumper()
+  op -> rc : a Trigger, attached to the\nscheduler's button loop
+  rc -> rc : new Intake(fuelSubsystem)\n(its constructor: addRequirements(fuelSubsystem)  ②)
+  rc -> sched : trigger.whileTrue(intake):\n<b>add a binding</b> to the button loop  ③
+  note right of sched : Same for rightBumper → LaunchSequence\nand a → Eject.
+  rc -> drive : setDefaultCommand(new Drive(driveSubsystem, driverController))
+  drive -> sched : store: driveSubsystem → Drive  ③
+  rc -> fuel : setDefaultCommand(fuelSubsystem.run(stop))
+  fuel -> sched : store: fuelSubsystem → RunCommand(stop)  ③
+  note right of sched
+    A default command that doesn't require its own
+    subsystem is rejected here with:
+    <i>"Default commands must require their subsystem!"</i>
+  end note
+end
+
+group constructor body: autonomous chooser
+  rc -> rc : autoChooser.setDefaultOption("Autonomous",\n    new ExampleAuto(driveSubsystem, fuelSubsystem))
+  note right of rc
+    The chooser is <b>never published</b> to the dashboard
+    (no SmartDashboard.putData), so drivers can't pick a
+    different auto. Harmless with one option. (Finding 8.)
+  end note
+end
+
+robot -> robot : HAL.report(...)  (FIRST's usage tracking)
+
+== back in startCompetition() ==
+base -> robot : simulationInit()  (simulator only)
+base -> base : print "Robot program startup complete"
+loop every 20 ms, forever
+  base -> base : loopFunc(): Driver Station data, mode Init (on a\nmode change), mode Periodic, <b>robotPeriodic()</b>  ④
+end
+
+legend bottom
+  ① registered  ② requires  ③ bound (button binding or default command)  ④ scheduler run every 20 ms:
+  the four connections from the object diagram (classes-objects-after-boot), and where each one is made.
+  Nothing has <i>run</i> yet when the loop starts: bindings and default commands only take effect in CommandScheduler.run().
+endlegend
+@enduml

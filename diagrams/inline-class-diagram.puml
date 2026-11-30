@@ -1,0 +1,118 @@
+@startuml
+' KitBot (Inline version): the classes and how they relate.
+' Compare with classes-class-diagram.puml: same robot, but the commands are
+' made by METHODS (command factories) instead of one class per command.
+
+title KitBot (Inline version): class diagram
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #444444
+skinparam ClassBorderColor #555555
+skinparam ClassBackgroundColor #DCEBFA
+skinparam PackageBorderColor #999999
+skinparam PackageFontColor #555555
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam class {
+  BackgroundColor<<wpilib>> #EEEEEE
+  BackgroundColor<<rev>> #FCE9D6
+}
+hide empty members
+hide circle
+hide stereotype
+set separator none
+
+' WPILib / REVLib classes (grey / orange) are not in a package box, so the
+' layout can place each one next to the classes that use it.
+class TimedRobot <<wpilib>>
+class SubsystemBase <<wpilib>> {
+  run(action): Command
+  runEnd(action, end): Command
+  runOnce(action): Command
+}
+class Command <<wpilib>> {
+  withTimeout(seconds): Command
+  andThen(next): Command
+  finallyDo(action): Command
+}
+class CommandXboxController <<wpilib>>
+class SparkMax <<rev>>
+
+package "frc.robot" {
+  class Main {
+    main()
+  }
+  class Robot {
+    robotInit()
+    robotPeriodic()
+    autonomousInit()
+    teleopInit()
+  }
+  class RobotContainer {
+    configureBindings()
+    getAutonomousCommand(): Command
+  }
+  class Constants
+}
+
+package "frc.robot.subsystems" {
+  class CANDriveSubsystem {
+    driveArcade(xSpeed, zRotation): <b>Command</b>
+  }
+  class CANFuelSubsystem {
+    intake()
+    eject()
+    spinUp()
+    launch()
+    stop()
+    spinUpCommand(): <b>Command</b>
+    launchCommand(): <b>Command</b>
+  }
+}
+
+package "frc.robot.commands" {
+  class Autos {
+    {static} exampleAuto(drive, fuel): <b>Command</b>
+  }
+}
+
+Robot -left-|> TimedRobot
+CANDriveSubsystem -right-|> SubsystemBase
+CANFuelSubsystem -right-|> SubsystemBase
+
+Main ..> Robot : starts
+Robot *-- RobotContainer
+RobotContainer *-- CANDriveSubsystem
+RobotContainer *-- CANFuelSubsystem
+RobotContainer *-- "2" CommandXboxController
+CANDriveSubsystem *-down- "4" SparkMax
+CANFuelSubsystem *-down- "2" SparkMax
+
+RobotContainer ..> Autos : calls
+RobotContainer ..> Command : builds commands with\nrunEnd / withTimeout /\nandThen / finallyDo
+Autos ..> CANDriveSubsystem : calls driveArcade()
+Autos ..> CANFuelSubsystem : calls spinUpCommand(),\nlaunchCommand()
+
+note left of CANFuelSubsystem
+  <b>No command classes.</b> Each command is made by a
+  method ("command factory") that returns a Command, e.g.
+    <i>spinUpCommand() { return this.run(() -> spinUp()); }</i>
+  or right where it's bound, in RobotContainer:
+    <i>ballSubsystem.runEnd(() -> ballSubsystem.intake(),</i>
+    <i>                     () -> ballSubsystem.stop())</i>
+  At run time these are WPILib objects (RunCommand,
+  FunctionalCommand, ...), so they don't appear here
+  as our own classes.
+end note
+
+legend bottom left
+  <b>How to read the arrows</b>
+  A ──▷ B  (hollow triangle)   A <b>is a kind of</b> B: "class A extends B".
+  A ◆── B  (filled diamond at A)   A <b>owns</b> B: A creates B and keeps it.
+  A ┄┄> B  (dashed arrow)   A <b>calls or creates</b> B but doesn't keep a reference.
+  "2", "4": how many.   <b>Command</b> in bold: the method returns a new command object.
+  <back:#DCEBFA> our code </back>  <back:#EEEEEE> WPILib </back>  <back:#FCE9D6> REVLib </back>
+endlegend
+@enduml

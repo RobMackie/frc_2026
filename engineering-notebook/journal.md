@@ -76,14 +76,14 @@ Conventions:
 
 | Diagram | Question it answers | Status |
 |---|---|---|
-| Class diagrams (Inline vs Classes vs Timed) | What are the pieces and how do the types relate? | todo |
+| Class diagrams (Inline vs Classes vs Timed) | What are the pieces and how do the types relate? | **drafts for review**: `timed-`, `classes-`, `inline-class-diagram.puml` |
 | Object diagram after `robotInit` | What has to be set up so a command and subsystem are connected and active? | **drafts for review** (Classes): simple `diagrams/classes-objects-one-command.puml` (one button, one command, one subsystem: start here) and full `diagrams/classes-objects-after-boot.puml` (whole robot) |
 | Sequence: operator holds right bumper (LaunchSequence), then releases | What happens from button press to motor, tick by tick? | **drafts for review** (Classes): `diagrams/classes-launch-sequence-simple.puml` and `-full.puml` |
-| Sequence: one scheduler tick | What does `CommandScheduler.run()` do every 20 ms? | todo |
-| Sequence: startup / bindings | How does `Main` → `Robot` → `RobotContainer` build everything? | todo |
+| Sequence: one scheduler tick | What does `CommandScheduler.run()` do every 20 ms? | **draft for review**: `scheduler-tick-sequence.puml` |
+| Sequence: startup / bindings | How does `Main` → `Robot` → `RobotContainer` build everything? | **draft for review**: `classes-startup-sequence.puml` |
 | Timing: LaunchSequence voltages | What do the motors actually do, and when? | **draft for review** (Classes): `diagrams/classes-launch-timing.puml` |
 | State: command lifecycle | scheduled → initialize → execute/isFinished → end(interrupted); requirements; default commands | **draft for review**: `diagrams/command-lifecycle.puml` |
-| Same views for the Timed version | Why iterative is easier to read, and what command-based buys | todo |
+| Same views for the Timed version | Why iterative is easier to read, and what command-based buys | **drafts for review**: `timed-objects-after-boot`, `timed-launch-sequence`, `timed-launch-timing` (+ `timed-class-diagram`) |
 
 ## Findings in FIRST's KitBot code
 
@@ -130,6 +130,11 @@ confirmed on a real robot yet.
    about 0.24 motor output: `DifferentialDrive` applies a 0.02 deadband, then
    squares the input: ((0.5 − 0.02) / 0.98)² ≈ 0.24. This is the same in all
    three versions.
+8. **The autonomous chooser is never published.** *(Code reading, 2026-11-29.)*
+   Both RobotContainers create a `SendableChooser` and set a default, but never
+   call `SmartDashboard.putData(...)`, so it never appears on the dashboard,
+   despite the comment saying the options "show up in the Dashboard". Harmless
+   with one auto; if students add options, they won't be able to pick them.
 
 ### Related: the team's `2026FallKitBot` repo, `rat` branch (as of 2026-11-29)
 
@@ -366,3 +371,21 @@ follower setting as REVLib holds them), and ran both.
     group throws `IllegalArgumentException` ("Commands that have been composed
     may not be added to another composition or scheduled individually!"). That
     last one is a likely student error.
+- **Remaining diagrams, all drafts for review** (mentor asked for all of them at
+  once; index and suggested student order in `diagrams/README.md`):
+  - Class diagrams for Timed, Classes and Inline, each with a "how to read the
+    arrows" key. The Classes one was redrawn once: 8 identical "extends Command"
+    arrows made it tangled, so it shows one representative arrow plus a note,
+    and its rows follow the arrows (WPILib on top, SPARK MAX at the bottom).
+  - `classes-startup-sequence`: main() → robotInit() → RobotContainer fields
+    (subsystems register themselves) → configureBindings() → the loop, with
+    each of the four connections marked where it's made. Checked in source:
+    `startCompetition()` calls `robotInit()` once, then `loopFunc()` every
+    20 ms; `setDefaultCommand` throws "Default commands must require their
+    subsystem!" (another likely student error).
+  - `scheduler-tick-sequence`: one loop in full, with driving plus an intake
+    press, so every step has something to show.
+  - Timed counterparts: objects after startup, launch sequence, launch timing.
+  - New **finding 8**: the auto chooser is never published to the dashboard.
+- Mentor: next, read the code itself to see "the shape of the text" that
+  produces these relationships and call chains.

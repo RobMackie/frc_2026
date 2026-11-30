@@ -1,0 +1,92 @@
+@startuml
+' The life of one command, as the CommandScheduler sees it (WPILib 2026).
+' Applies to every command in all the command-based KitBot code.
+'
+' Verified against WPILib 2026.2.1 source (CommandScheduler, Command):
+'  schedule(): ignored if already scheduled, or robot disabled and
+'    !runsWhenDisabled() (default false), or a required subsystem's current
+'    command has InterruptionBehavior.kCancelIncoming (default kCancelSelf).
+'    Otherwise interrupts the commands using its requirements (their end(true)),
+'    then initCommand(): mark requirements in use, initialize().
+'  run(): disabled && !runsWhenDisabled -> cancel (end(true));
+'    execute(); isFinished() -> end(false).
+'  cancel(): end(true), requirements released.
+'  requireNotComposed(): a command already in a group can't be scheduled on
+'    its own -> IllegalArgumentException.
+
+title The life of a command\n(as the CommandScheduler sees it, WPILib 2026)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #444444
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam state {
+  BackgroundColor #DFF3E0
+  BorderColor #555555
+  BackgroundColor<<idle>> #EEEEEE
+}
+
+state "Not running" as Idle <<idle>>
+Idle : The command object exists (made in
+Idle : RobotContainer) but none of its
+Idle : methods are being called.
+
+state "schedule(command):\nthe scheduler decides" as Decide <<idle>>
+Decide : checks requirements and
+Decide : whether the robot is enabled
+
+state "Running" as Running {
+  state "initialize()" as Init
+  Init : called <b>once</b>, immediately.
+  Init : Its subsystems are now "in use".
+  state "execute()" as Exec
+  Exec : once per tick (20 ms)
+  state "isFinished()?" as Check <<choice>>
+
+  [*] --> Init
+  Init -down-> Exec : same tick
+  Exec -down-> Check
+  Check -up-> Exec : false: again\nnext tick
+}
+
+[*] --> Idle
+
+Idle -down-> Decide : <b>someone asks to start it:</b>\n• a binding fires (e.g. whileTrue: button pressed)\n• it's a default command and its subsystem is free\n• code calls schedule() (e.g. autonomousInit)
+
+Decide -up-> Idle : <b>ignored</b> if:\n• already running\n• robot disabled (and runsWhenDisabled() is false)\n• a subsystem it needs is held by a command\n   that refuses interruption (kCancelIncoming)
+
+Decide -down-> Init : <b>starts</b>: any command using a subsystem\nit needs is interrupted first (that one's end(true))
+
+Check -up-> Idle : true:\n<b>end(false)</b>\n"finished normally"
+
+Running -up-> Idle : <b>end(true)</b>  "interrupted":\n• cancel(): e.g. whileTrue button released,\n   teleopInit() cancelling the auto, cancelAll()\n• another command took a subsystem it needs\n• robot disabled (and runsWhenDisabled() is false)
+
+note right of Running
+  <b>end(interrupted)</b> is called exactly once whenever
+  the command stops running, either way. That's the
+  place to stop motors.
+  (In the Classes KitBot, Launch.end() and SpinUp.end()
+  are empty: the motors are stopped by the fuel
+  subsystem's default command instead.)
+end note
+
+note left of Idle
+  <b>Commands inside a group</b> (e.g. SpinUp inside LaunchSequence)
+  never go through this diagram themselves: the group calls their
+  initialize/execute/isFinished/end. The scheduler only sees the group.
+  Scheduling a command that's already in a group (or putting it in a
+  second group) throws: <i>"Commands that have been composed may not be</i>
+  <i>added to another composition or scheduled individually!"</i>
+end note
+
+legend bottom
+  <b>KitBot examples:</b>
+  <b>Intake</b>: initialize() sets the rollers; execute() is empty; isFinished() is always false,
+       so it only stops by <b>end(true)</b>, when the scheduler cancels it on button release.
+  <b>WaitCommand(1 s)</b> (inside SpinUp.withTimeout): isFinished() becomes true after 1 s: <b>end(false)</b>.
+  <b>Drive</b> (default command): starts whenever the drivetrain is free; runs until something else needs the drivetrain.
+  The <b>autonomous</b> command: started by code in autonomousInit(); cancelled by teleopInit() if still running.
+endlegend
+@enduml

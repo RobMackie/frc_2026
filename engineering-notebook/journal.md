@@ -82,7 +82,7 @@ Conventions:
 | Sequence: one scheduler tick | What does `CommandScheduler.run()` do every 20 ms? | todo |
 | Sequence: startup / bindings | How does `Main` → `Robot` → `RobotContainer` build everything? | todo |
 | Timing: LaunchSequence voltages | What do the motors actually do, and when? | **draft for review** (Classes): `diagrams/classes-launch-timing.puml` |
-| State: command lifecycle | scheduled → initialize → execute/isFinished → end(interrupted); requirements; default commands | todo |
+| State: command lifecycle | scheduled → initialize → execute/isFinished → end(interrupted); requirements; default commands | **draft for review**: `diagrams/command-lifecycle.puml` |
 | Same views for the Timed version | Why iterative is easier to read, and what command-based buys | todo |
 
 ## Findings in FIRST's KitBot code
@@ -352,3 +352,17 @@ follower setting as REVLib holds them), and ran both.
     time axis hidden, and highlight bands for times. Analog rows can't carry
     notes, so the explanations went into the legend. Recorded in
     [howto-plantuml.md](howto-plantuml.md).
+- **Command lifecycle state diagram** (`diagrams/command-lifecycle.puml`): Not
+  running → schedule() (the scheduler decides: ignored, or starts after
+  interrupting whatever holds the needed subsystems) → Running (initialize
+  once, then execute / isFinished? each tick) → back to Not running by
+  `end(false)` (finished) or `end(true)` (cancelled, interrupted, or robot
+  disabled). Notes cover commands inside groups and the "already composed"
+  exception; the legend gives KitBot examples (Intake, WaitCommand, Drive,
+  the auto).
+  - Checked first in WPILib source: `runsWhenDisabled()` defaults to false
+    (commands are cancelled on disable); the default interruption behavior is
+    kCancelSelf (a new command wins); scheduling a command that's already in a
+    group throws `IllegalArgumentException` ("Commands that have been composed
+    may not be added to another composition or scheduled individually!"). That
+    last one is a likely student error.

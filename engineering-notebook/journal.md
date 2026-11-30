@@ -14,6 +14,56 @@ Conventions:
 
 ---
 
+## Where we left off (updated 2026-11-30)
+
+*Read this first when resuming, whether you're the mentor or Claude.*
+
+**State:** everything is committed and pushed to `RobMackie/frc_2026` (private).
+The laptop has WPILib 2026.2.1 + FRC Game Tools 2026; all 2023 tools are
+removed (NI shared software kept on purpose; Radio Config Utility 23 kept
+for old radios, which needs a JDK via `JAVA_HOME`).
+
+**What exists:**
+- `kitbot/`: FIRST's Inline and Classes KitBots (unchanged apart from REVLib +
+  GradleRIO 2026.2.1) and our `2026KitBotTimed`. All three build, and each has
+  5 simulation scenarios in `src/test/` (`gradlew.bat test` writes
+  `build/sim/*.txt` and `*.csv`).
+- `diagrams/`: 14 PlantUML diagrams (+ PNGs), all **drafts awaiting mentor
+  review**; index and student order in `diagrams/README.md`.
+- `engineering-notebook/`: this journal; `code-walkthrough.md` (diagrams →
+  code); `concepts-bindings-and-scheduling.md`; `howto-simulation-for-students.md`
+  (student-friendly); `howto-sim-tests.md`, `howto-plantuml.md`,
+  `howto-build-from-wsl.md`, `howto-git.md`, `howto-add-vendordep.md`,
+  `howto-windows-from-wsl.md` (technical).
+
+**Agreed next step:** compare **Mermaid vs PlantUML** on real diagrams (see Next
+steps for a plan). The mentor is reviewing the work so far first.
+
+**To resume as Claude:** start Claude Code from `~/pt_repo` (permissions and
+memory are tied to it, D13); read this section, Next steps, and Decisions;
+`git.exe -C /mnt/c/Users/rob.mackie/Documents/frc_2026 log --oneline | head` to
+see the latest work. Ask the mentor for review feedback before starting
+new diagrams.
+
+**To resume as the mentor, without Claude:** everything Claude did has a howto.
+Build/test: `howto-build-from-wsl.md`, `howto-sim-tests.md`. Diagrams:
+`howto-plantuml.md` (`plantuml diagrams/<name>.puml`). Git and token:
+`howto-git.md`. Pushing: `git.exe push` from the repo (the token helper is
+configured in the repo's `.git/config`).
+
+**Loose ends / things to know:**
+- Scratch folder `C:\Users\rob.mackie\AppData\Local\Temp\frc_sim\` holds
+  disposable copies (team `main`/`rat` branches, the Inline auto fix test).
+  Safe to delete.
+- The GitHub token expires about 90 days after 2026-11-29 (late Feb 2027).
+  Replace it by overwriting `~/.secrets/frc_2026.token`.
+- The interactive-simulator appendix in the student howto describes the Sim
+  GUI from memory (panel names may differ); correct it after first use.
+- After any Gradle build, run `gradlew.bat --stop`, or Windows may refuse to
+  move or rename the project folder.
+
+---
+
 ## Goals
 
 1. **Get the mentor back up to speed** on current FRC code conventions (WPILib
@@ -193,6 +243,62 @@ follower setting as REVLib holds them), and ran both.
 
 ---
 
+## Next steps
+
+**Open, in rough order:**
+
+- [ ] **Mentor:** review the diagrams (`diagrams/README.md` order), the code
+      walkthrough, and the student simulation howto; note anything confusing
+      or wrong.
+- [ ] **Claude: Mermaid vs PlantUML comparison (agreed next step, D5).** Plan:
+      1. Redraw 2–3 of our diagrams in Mermaid: `classes-objects-one-command`
+         (as a class/flowchart, since Mermaid has no object diagram),
+         `classes-launch-sequence-simple` (sequence), `command-lifecycle` (state).
+      2. Check how each renders on GitHub (Mermaid in Markdown renders
+         natively; PlantUML needs the PNG committed).
+      3. Write up: syntax side by side; what Mermaid can't do (timing diagrams,
+         object diagrams, some layout control); student workflow for each
+         (edit in the GitHub web editor / VS Code preview vs. a jar + Java);
+         a recommendation for the team's competition repo.
+- [ ] **Mentor:** try the interactive simulator with an Xbox controller
+      (appendix of `howto-simulation-for-students.md`); report mismatches.
+- [ ] **Mentor:** find out how students fixed the `rat` fuel-direction problem
+      and whether it was pushed; confirm with them which roller is on CAN 5 vs
+      6 (REV Hardware Client); tell them about findings 2, 3, 6 and 8 (and the
+      tested fix for finding 1).
+- [ ] **Mentor:** read `2026KitBotTimed/Robot.java` and say whether it reads the
+      way you'd want a beginner to see it.
+- [ ] **Path planning for 2027 (mentor request, 2026-11-29):** learn the
+      2027 replacements for **PathWeaver** well enough to help students use them.
+      The two alternatives are most likely **PathPlanner** and **Choreo**. To
+      verify against WPILib's 2027 docs and release notes.
+      - The team's `2026Robot` already has both vendordeps
+        (`PathplannerLib-2026.1.2.json`, `ChoreoLib2026.json`), so start by
+        finding how the students used them in 2026.
+      - Questions: what each tool is for, how its autos plug into command-based
+        code (`AutoBuilder` / `NamedCommands` vs Choreo's trajectory API), what
+        changes for 2027/Systemcore, and which fits the team.
+      - Possible deliverables: a howto, and a sequence diagram of "auto selected
+        → path followed → mechanism command triggered at an event marker".
+- [ ] **In a few weeks:** install WPILib 2027 (Systemcore; new Driver Station;
+      2026 projects need importing, vendordeps replaced) and see how much of
+      this carries over. Possibly re-run the KitBot simulation tests on 2027.
+- [ ] Optional: the team's 2026Robot uses AdvantageKit IO layers (`ElevatorIO`,
+      `ElevatorIOReal`, `ElevatorIOSim`, ...). Worth one diagram + walkthrough
+      section before students bring problems from that code.
+
+**Done:**
+
+- [x] Environment: 2023 tools removed; WPILib 2026.2.1 + Game Tools 2026 installed. *(11-27 – 11-29)*
+- [x] Repo `frc_2026` created and pushed; fine-grained token + credential helper; Claude permissions (D13). *(11-29)*
+- [x] `2026KitBotTimed` written and builds. *(11-29)*
+- [x] Simulation tests in all three projects (5 scenarios, `.txt` + `.csv`); `rat` branch simulated. *(11-29 – 11-30)*
+- [x] All 14 diagrams in the diagram plan (drafts for review). *(11-29)*
+- [x] `concepts-bindings-and-scheduling.md`, `howto-simulation-for-students.md`, `code-walkthrough.md`. *(11-29 – 11-30)*
+- [x] Fix for finding 1 tested in simulation (not applied to FIRST's code). *(11-30)*
+
+---
+
 ## Log
 
 ### 2026-11-27: Environment audit, 2023 removal, KitBot download
@@ -273,44 +379,6 @@ follower setting as REVLib holds them), and ran both.
   - *A correction:* switch times can vary by one 20 ms loop between runs. An
     explanation Claude gave for a 1.52 s (vs 1.50 s) launch start was wrong;
     one-loop differences shouldn't be read as meaningful.
-
----
-
-## Next steps
-
-- [x] **Mentor:** create an empty private GitHub repo `frc_2026`. *(2026-11-29)*
-- [x] **Mentor:** create a fine-grained token (D8) and save it to WSL `~/.secrets/frc_2026.token`. *(2026-11-29)*
-- [x] **Claude:** set up the repo-local credential helper and push. *(2026-11-29)*
-- [x] **Mentor:** allow Claude to read/edit this repo without prompts (D13). *(2026-11-29)*
-- [x] **Claude:** write `kitbot/2026KitBotTimed` and confirm it builds. *(2026-11-29; not yet run on a robot or in simulation)*
-- [ ] **Mentor:** find out how students fixed the `rat` fuel-direction problem, and whether it was pushed.
-- [ ] **Mentor:** read through `2026KitBotTimed` (start with `Robot.java`) and say whether it reads the way you'd want a beginner to see it.
-- [ ] **Claude:** object diagram, then LaunchSequence sequence and timing diagrams, then the rest of the diagram plan.
-- [x] Simulation tests for all three versions; finding 1 confirmed, the Timed version checked. *(2026-11-29)*
-- [ ] **Mentor:** try the interactive simulator (`simulateJava`) with a real Xbox controller. A good hands-on check, and a possible student demo.
-- [x] Run the simulation scenarios against the students' `rat` branch. *(2026-11-29; see "Simulation of the `rat` branch")*
-- [ ] **Mentor:** confirm with the students which roller is on CAN 5 vs 6 (REV Hardware Client), and tell them about findings 2, 3 and 6.
-- [x] **Claude: code walkthrough (mentor request, 2026-11-29; done 2026-11-30: [code-walkthrough.md](code-walkthrough.md)).** Put each diagram
-      element next to the lines of code that create it, for Timed, Classes and
-      Inline side by side. For example, `extends SubsystemBase` → ① registered;
-      `addRequirements` / `run()` → ② requires; `.whileTrue(new Intake(...))` /
-      `setDefaultCommand` → ③ bound; `CommandScheduler.getInstance().run()` → ④.
-      Goal: "the shape of the text" that produces the relationships and call
-      chains in the diagrams. (Do after the simulation howto.)
-- [ ] Later: compare PlantUML vs Mermaid on one real diagram (D5).
-- [ ] **Path planning for 2027 (mentor request, 2026-11-29):** learn the
-      2027 replacements for **PathWeaver** well enough to help students use them.
-      The two alternatives are most likely **PathPlanner** and **Choreo**. To
-      verify against WPILib's 2027 docs and release notes.
-      - The team's `2026Robot` already has both vendordeps
-        (`PathplannerLib-2026.1.2.json`, `ChoreoLib2026.json`), so start by
-        finding how the students used them in 2026.
-      - Questions: what each tool is for, how its autos plug into command-based
-        code (`AutoBuilder` / `NamedCommands` vs Choreo's trajectory API), what
-        changes for 2027/Systemcore, and which fits the team.
-      - Possible deliverables: a howto, and a sequence diagram of "auto selected
-        → path followed → mechanism command triggered at an event marker".
-- [ ] In a few weeks: install WPILib 2027 (and see how much of this carries over).
 - **First diagram: object diagram, Classes version, after `robotInit()`**
   (`diagrams/classes-objects-after-boot.puml` + `.png`). Shows every instance
   and who references whom, plus the four connections a button press needs to

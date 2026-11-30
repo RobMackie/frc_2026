@@ -81,7 +81,7 @@ Conventions:
 | Sequence: operator holds right bumper (LaunchSequence), then releases | What happens from button press to motor, tick by tick? | **drafts for review** (Classes): `diagrams/classes-launch-sequence-simple.puml` and `-full.puml` |
 | Sequence: one scheduler tick | What does `CommandScheduler.run()` do every 20 ms? | todo |
 | Sequence: startup / bindings | How does `Main` → `Robot` → `RobotContainer` build everything? | todo |
-| Timing: LaunchSequence voltages | What do the motors actually do, and when? | todo |
+| Timing: LaunchSequence voltages | What do the motors actually do, and when? | **draft for review** (Classes): `diagrams/classes-launch-timing.puml` |
 | State: command lifecycle | scheduled → initialize → execute/isFinished → end(interrupted); requirements; default commands | todo |
 | Same views for the Timed version | Why iterative is easier to read, and what command-based buys | todo |
 
@@ -340,3 +340,15 @@ follower setting as REVLib holds them), and ran both.
     SpinUp with `interrupted = true`, and `Launch.initialize()` runs in the same
     tick. On release, `Launch.end()` is empty, so the motors keep running until
     the default command's first `execute()` on the next tick.
+- **LaunchSequence timing diagram** (`diagrams/classes-launch-timing.puml`): the
+  right bumper, the command using the fuel subsystem, and both roller voltages
+  over 3 s, from the simulator's numbers. The feeder's −6 V → +9 V reversal is
+  drawn to scale. The legend notes how Inline and Timed differ (they stop at
+  release, not one tick later).
+  - PlantUML took a few tries. `robust` rows can't take quoted multi-word state
+    names in a `has` list, and otherwise stack levels in order of first
+    appearance (−6 V drawn above 0 V). Switched to `analog` rows: true voltage
+    scale, a helper point 20 ms before each change to keep steps vertical, the
+    time axis hidden, and highlight bands for times. Analog rows can't carry
+    notes, so the explanations went into the legend. Recorded in
+    [howto-plantuml.md](howto-plantuml.md).

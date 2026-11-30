@@ -288,6 +288,13 @@ follower setting as REVLib holds them), and ran both.
 - [ ] **Mentor:** try the interactive simulator (`simulateJava`) with a real Xbox controller. A good hands-on check, and a possible student demo.
 - [x] Run the simulation scenarios against the students' `rat` branch. *(2026-11-29; see "Simulation of the `rat` branch")*
 - [ ] **Mentor:** confirm with the students which roller is on CAN 5 vs 6 (REV Hardware Client), and tell them about findings 2, 3 and 6.
+- [ ] **Claude: code walkthrough (mentor request, 2026-11-29).** Put each diagram
+      element next to the lines of code that create it, for Timed, Classes and
+      Inline side by side. For example, `extends SubsystemBase` → ① registered;
+      `addRequirements` / `run()` → ② requires; `.whileTrue(new Intake(...))` /
+      `setDefaultCommand` → ③ bound; `CommandScheduler.getInstance().run()` → ④.
+      Goal: "the shape of the text" that produces the relationships and call
+      chains in the diagrams. (Do after the simulation howto.)
 - [ ] Later: compare PlantUML vs Mermaid on one real diagram (D5).
 - [ ] **Path planning for 2027 (mentor request, 2026-11-29):** learn the
       2027 replacements for **PathWeaver** well enough to help students use them.
@@ -389,3 +396,26 @@ follower setting as REVLib holds them), and ran both.
   - New **finding 8**: the auto chooser is never published to the dashboard.
 - Mentor: next, read the code itself to see "the shape of the text" that
   produces these relationships and call chains.
+- **Student-friendly simulation howto**
+  ([howto-simulation-for-students.md](howto-simulation-for-students.md)),
+  written for a 15-year-old and a mentor. Covers running the scripted
+  scenarios (WPILib: Test Robot Code), reading a timeline, charting the CSV in
+  Excel or Sheets, writing a scenario, turning it into a check, and reusing it
+  on another project. Appendix: the interactive simulator with an Xbox
+  controller (Sim GUI, dragging into Joystick slots 0/1, Robot State, live
+  dashboard edits, AdvantageScope).
+  - To support it, the harness now also writes **`build/sim/<scenario>.csv`**,
+    one row per 20 ms loop, for spreadsheets.
+  - The howto's example scenario (`eject-during-spinup`) is now a real fifth
+    scenario in all three projects, so the example is known to work. The
+    result is a good teaching point: in Timed, eject is ignored (fixed
+    priority); in Classes and Inline, eject interrupts the launch (the newest
+    command wins).
+  - Checked against the installed extension: the VS Code commands are
+    "WPILib: Test Robot Code" and "WPILib: Simulate Robot Code", and **Deploy
+    runs the tests too** (a failing test blocks deploy; "Change Skip Tests On
+    Deploy Setting" turns that off).
+  - The appendix's simulator-window details (panel names, keyboard joysticks)
+    come from memory of the Sim GUI, not checked against 2026; the text says
+    names may shift a little.
+- Noted the next big task: **code walkthrough** (see Next steps).

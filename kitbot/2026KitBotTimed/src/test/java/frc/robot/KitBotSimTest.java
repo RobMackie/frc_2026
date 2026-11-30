@@ -140,4 +140,25 @@ class KitBotSimTest {
     expect("feeder", 1.4, -12);   // launch released: back to intake
     expect("feeder", 1.9, 0);
   }
+
+  // The example scenario from engineering-notebook/howto-simulation-for-students.md
+  @Test
+  @Order(5)
+  void ejectDuringSpinUp() throws Exception {
+    sim.reset();                              // start a fresh recording, clock at 0
+    sim.enter(SimHarness.Mode.TELEOP);        // switch the fake robot to teleop
+
+    sim.run(0.5);                             // let 0.5 s pass (25 loops of 20 ms)
+    sim.operator.setRightBumperButton(true);  // press launch
+    sim.run(0.5);                             // 0.5 s: still spinning up
+    sim.operator.setAButton(true);            // also press eject
+    sim.run(0.5);
+    sim.operator.setAButton(false);           // let go of eject
+    sim.operator.setRightBumperButton(false); // let go of launch
+    sim.run(0.5);
+
+    sim.writeTimeline("eject-during-spinup",  // file name in build/sim/
+        VERSION + ": press eject during spin-up",   // title at the top
+        Map.of(0.5, "launch DOWN", 1.0, "eject DOWN", 1.5, "both UP"));  // notes
+  }
 }

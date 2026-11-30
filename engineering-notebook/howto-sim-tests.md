@@ -1,5 +1,8 @@
 # How to run (and write) the KitBot simulation tests
 
+*Technical notes. For a student-friendly version, see
+[howto-simulation-for-students.md](howto-simulation-for-students.md).*
+
 Each KitBot project has `src/test/java/frc/robot/`:
 
 - `SimHarness.java` is identical in all three projects. It drives the real

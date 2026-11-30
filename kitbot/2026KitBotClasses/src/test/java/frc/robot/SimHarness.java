@@ -155,6 +155,25 @@ final class SimHarness {
       Sample end = samples.get(samples.size() - 1);
       out.printf("%8.2f  (end)%n", end.t());
     }
+    writeCsv(name, notes);
+  }
+
+  /**
+   * Write every loop (one row per 20 ms) to build/sim/&lt;name&gt;.csv, for
+   * spreadsheets and charts: columns t_s, one per watched motor, and note.
+   */
+  void writeCsv(String name, Map<Double, String> notes) throws IOException {
+    Path dir = Path.of("build", "sim");
+    Files.createDirectories(dir);
+    try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(dir.resolve(name + ".csv")))) {
+      out.println("t_s," + String.join(",", motors.keySet()) + ",note");
+      for (Sample s : samples) {
+        StringBuilder row = new StringBuilder(String.format("%.2f", s.t()));
+        s.setpoints().values().forEach(v -> row.append(',').append(v));
+        String note = notes.getOrDefault(round(s.t()), "");
+        out.println(row.append(',').append(note.replace(',', ';')));
+      }
+    }
   }
 
   static double round(double t) {

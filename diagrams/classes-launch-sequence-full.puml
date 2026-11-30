@@ -1,0 +1,160 @@
+@startuml
+' KitBot (Classes version), full detail: holding the launch button (right
+' bumper) for 2 s, tick by tick, including what the framework does that the
+' KitBot code doesn't show.
+'
+' Verified against WPILib 2026.2.1 source:
+'   CommandScheduler.run(): (1) subsystem periodic (2) poll button loop
+'     (3) execute / isFinished / end(false) for each scheduled command
+'     (4) queued schedules/cancels (5) default commands for free subsystems
+'   schedule(): interrupts the command using a required subsystem (end(true)),
+'     then initialize() immediately
+'   Trigger.whileTrue: false->true schedule(cmd); true->false cmd.cancel()
+'   withTimeout(t) = ParallelRaceGroup(cmd, WaitCommand(t)); race ends every
+'     child with end(!child.isFinished())
+'   SequentialCommandGroup.execute(): current.execute(); if finished:
+'     current.end(false), next.initialize() in the same call
+'   subsystem.run(r) = RunCommand: execute() runs r; initialize() does nothing
+' Times from the simulation tests (Classes): 0.50 press, 1.50 launch, 2.50
+' release, 2.52 stop.
+
+title Holding the launch button for 2 seconds: full detail\n(KitBot Classes version)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign left
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam ParticipantBorderColor #555555
+skinparam ArrowColor #444444
+skinparam SequenceGroupBorderColor #999999
+skinparam SequenceDividerBackgroundColor #EEEEEE
+skinparam SequenceDividerFontStyle bold
+
+actor "Operator" as opr
+participant "Driver Station\n+ TimedRobot loop" as ds #EEEEEE
+participant "robot : Robot" as robot #DCEBFA
+participant "CommandScheduler" as sched #EEEEEE
+participant "binding:\nright bumper\nwhileTrue" as bind #EEEEEE
+box "Command objects" #F4FBF4
+  participant ":LaunchSequence\n(Sequential\nCommandGroup)" as seq #DFF3E0
+  participant ":ParallelRaceGroup\n(SpinUp.withTimeout(1))" as race #DFF3E0
+  participant ":SpinUp" as spin #DFF3E0
+  participant ":WaitCommand\n(1 s)" as wait #DFF3E0
+  participant ":Launch" as launch #DFF3E0
+  participant ":RunCommand\n(fuel default: stop)" as stop #DFF3E0
+end box
+participant "fuelSubsystem" as fuel #DCEBFA
+box "SPARK MAX" #FFF7EE
+  participant "feeder\n(CAN 6)" as feeder #FCE9D6
+  participant "launcher\n(CAN 5)" as launcherM #FCE9D6
+end box
+
+== before t = 0.50 s: teleop, nothing pressed ==
+note over sched, stop
+  The fuel <b>default command</b> (RunCommand: stop) is running,
+  so fuelSubsystem is "in use" by it. Every tick, step 3 calls its
+  execute(), which calls stop(). Motors at 0.
+end note
+
+== t = 0.50 s: tick where the press is first seen ==
+opr -> ds : presses right bumper
+ds -> robot : robotPeriodic()  (every 20 ms)
+robot -> sched : run()
+note right of sched : <b>step 1</b>: each subsystem's periodic() (empty here)
+sched -> bind : <b>step 2</b>: poll
+bind -> bind : previous = false\ncurrent = true
+bind -> sched : schedule(LaunchSequence)
+note right of sched
+  LaunchSequence requires fuelSubsystem,
+  which the default command is using:
+  <b>interrupt it</b>, then start the new one.
+end note
+sched -> stop : end(interrupted = true)
+sched -> seq : initialize()
+seq -> race : initialize()  (child 1)
+race -> spin : initialize()
+spin -> fuel : setFeederRoller(−6)\nsetIntakeLauncherRoller(10.6)
+fuel -> feeder : setVoltage(−6)
+fuel -> launcherM : setVoltage(10.6)
+race -> wait : initialize()  (timer restarts)
+sched -> seq : <b>step 3</b>: execute()
+seq -> race : execute()
+race -> spin : execute()  (empty)
+race -> wait : execute(); isFinished()? no
+sched -> seq : isFinished()? no
+note right of sched : <b>step 5</b>: fuelSubsystem is in use; no default command needed
+
+== t = 0.52 … 1.48 s: about 48 ticks ==
+loop every 20 ms
+  ds -> robot : robotPeriodic()
+  robot -> sched : run()
+  sched -> bind : step 2: poll (true → true: nothing)
+  sched -> seq : step 3: execute()
+  seq -> race : execute()
+  race -> spin : execute()  (empty)
+  race -> wait : isFinished()? no
+end
+note over feeder, launcherM
+  Unchanged: −6 V / +10.6 V.
+  The controllers hold the last
+  setpoint on their own.
+end note
+
+== t = 1.50 s: the 1-second wait finishes ==
+ds -> robot : robotPeriodic()
+robot -> sched : run()
+sched -> seq : step 3: execute()
+seq -> race : execute()
+race -> wait : isFinished()? <b>yes</b>
+seq -> race : isFinished()? yes
+seq -> race : end(false)
+race -> spin : end(interrupted = true)  (empty)
+race -> wait : end(false)
+seq -> launch : initialize()  (child 2)
+launch -> fuel : setFeederRoller(9)\nsetIntakeLauncherRoller(10.6)
+fuel -> feeder : setVoltage(<b>+9</b>)  <i>reverses</i>
+fuel -> launcherM : setVoltage(10.6)
+
+== t = 1.52 … 2.48 s ==
+loop every 20 ms
+  sched -> seq : step 3: execute()
+  seq -> launch : execute()  (empty); isFinished()? never
+end
+
+== t = 2.50 s: tick where the release is first seen ==
+opr -> ds : releases right bumper
+ds -> robot : robotPeriodic()
+robot -> sched : run()
+sched -> bind : <b>step 2</b>: poll
+bind -> bind : previous = true\ncurrent = false
+bind -> sched : cancel(LaunchSequence)
+sched -> seq : end(interrupted = true)
+seq -> launch : end(interrupted = true)
+note right of launch
+  <b>Empty</b> in the Classes version:
+  the motors keep running.
+end note
+note right of sched
+  <b>step 3</b>: nothing scheduled.
+  <b>step 5</b>: fuelSubsystem is free, so
+  schedule its default command.
+end note
+sched -> stop : initialize()  (empty for RunCommand)
+
+== t = 2.52 s: next tick ==
+ds -> robot : robotPeriodic()
+robot -> sched : run()
+sched -> stop : <b>step 3</b>: execute()
+stop -> fuel : stop()
+fuel -> feeder : set(0)
+fuel -> launcherM : set(0)
+
+legend bottom
+  <b>Steps inside every CommandScheduler.run()</b>: 1 subsystem periodic() · 2 poll bindings · 3 execute / isFinished / end for running commands
+  · 4 apply queued schedules/cancels · 5 start default commands for free subsystems.
+  A command group runs its children itself: the scheduler only ever calls LaunchSequence.
+  withTimeout(1) is really a ParallelRaceGroup of the command and a 1-second WaitCommand: whichever finishes first ends the other.
+endlegend
+@enduml

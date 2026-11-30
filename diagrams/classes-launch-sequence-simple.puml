@@ -1,0 +1,108 @@
+@startuml
+' KitBot (Classes version), simplified: what happens when the operator holds
+' the launch button (right bumper) for 2 s and lets go.
+' Times are from the simulation tests (kitbot/2026KitBotClasses/build/sim/teleop-launch.txt).
+' Call order verified against WPILib 2026.2.1 source (CommandScheduler,
+' SequentialCommandGroup, ParallelRaceGroup). Full version:
+' classes-launch-sequence-full.puml.
+
+title Holding the launch button for 2 seconds\n(KitBot Classes version, simplified)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign left
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+skinparam ParticipantBorderColor #555555
+skinparam ArrowColor #444444
+skinparam SequenceGroupBorderColor #999999
+skinparam SequenceDividerBackgroundColor #EEEEEE
+skinparam SequenceDividerFontStyle bold
+
+actor "Operator" as opr
+participant "CommandScheduler" as sched #EEEEEE
+box "Commands" #F4FBF4
+  participant ":LaunchSequence" as seq #DFF3E0
+  participant ":SpinUp" as spin #DFF3E0
+  participant ":Launch" as launch #DFF3E0
+  participant "fuel default\ncommand (stop)" as stop #DFF3E0
+end box
+participant "fuelSubsystem" as fuel #DCEBFA
+box "Motor controllers" #FFF7EE
+  participant "feeder" as feeder #FCE9D6
+  participant "launcher" as launcherM #FCE9D6
+end box
+
+== t = 0.50 s: right bumper pressed ==
+opr -> sched : (right bumper is now down)
+note over sched
+  The <b>binding</b> sees the button change
+  false → true, so the scheduler
+  starts LaunchSequence.
+end note
+sched -> seq : initialize()
+seq -> spin : initialize()
+spin -> fuel : set rollers
+fuel -> feeder : <b>−6 V</b> (backward: hold fuel away)
+fuel -> launcherM : <b>+10.6 V</b> (spin up)
+
+== every 20 ms for the next second ==
+loop about 50 times
+  sched -> seq : execute()
+  seq -> spin : execute()  (does nothing)
+end
+note over feeder, launcherM
+  The SPARK MAXes keep applying the last
+  voltage they were given. No code needs to
+  touch them between changes.
+end note
+
+== t = 1.50 s: SpinUp's 1-second timeout runs out ==
+sched -> seq : execute()
+seq -> spin : end(interrupted = true)
+seq -> launch : initialize()
+launch -> fuel : set rollers
+fuel -> feeder : <b>+9 V</b> (reverses: push fuel in)
+fuel -> launcherM : +10.6 V (unchanged)
+
+== every 20 ms while the button is held ==
+loop
+  sched -> seq : execute()
+  seq -> launch : execute()  (does nothing)
+end
+
+== t = 2.50 s: right bumper released ==
+opr -> sched : (right bumper is now up)
+note over sched
+  The binding sees true → false,
+  so the scheduler <b>cancels</b>
+  LaunchSequence.
+end note
+sched -> seq : end(interrupted = true)
+seq -> launch : end(interrupted = true)
+note right of launch
+  Launch.end() is empty in the
+  Classes version, so the motors
+  are <b>still running</b>.
+end note
+note over sched
+  fuelSubsystem is now free,
+  so the scheduler starts its
+  <b>default command</b>.
+end note
+sched -> stop : initialize()
+
+== t = 2.52 s: next tick ==
+sched -> stop : execute()
+stop -> fuel : stop()
+fuel -> feeder : 0
+fuel -> launcherM : 0
+
+legend bottom
+  The <b>scheduler</b> does all the calling. The commands only run when it calls them.
+  SpinUp and Launch set the motors in <b>initialize()</b>; their execute() and end() do nothing.
+  The motors stop only when the default command's execute() calls stop(), one tick after release.
+  The feeder <b>reversing</b> between spin-up (−6 V) and launch (+9 V) is on purpose.
+endlegend
+@enduml

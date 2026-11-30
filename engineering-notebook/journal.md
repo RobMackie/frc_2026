@@ -78,7 +78,7 @@ Conventions:
 |---|---|---|
 | Class diagrams (Inline vs Classes vs Timed) | What are the pieces and how do the types relate? | todo |
 | Object diagram after `robotInit` | What has to be set up so a command and subsystem are connected and active? | **drafts for review** (Classes): simple `diagrams/classes-objects-one-command.puml` (one button, one command, one subsystem: start here) and full `diagrams/classes-objects-after-boot.puml` (whole robot) |
-| Sequence: operator holds right bumper (LaunchSequence), then releases | What happens from button press to motor, tick by tick? | todo |
+| Sequence: operator holds right bumper (LaunchSequence), then releases | What happens from button press to motor, tick by tick? | **drafts for review** (Classes): `diagrams/classes-launch-sequence-simple.puml` and `-full.puml` |
 | Sequence: one scheduler tick | What does `CommandScheduler.run()` do every 20 ms? | todo |
 | Sequence: startup / bindings | How does `Main` → `Robot` → `RobotContainer` build everything? | todo |
 | Timing: LaunchSequence voltages | What do the motors actually do, and when? | todo |
@@ -327,3 +327,16 @@ follower setting as REVLib holds them), and ran both.
   `schedule()` or `cancel()`. Commands are passive until started. Written up,
   with WPILib source excerpts, in
   [concepts-bindings-and-scheduling.md](concepts-bindings-and-scheduling.md).
+- **LaunchSequence sequence diagrams** (Classes), simple and full, using the
+  simulator's times (press 0.50 s, launch 1.50 s, release 2.50 s, motors stop
+  2.52 s).
+  - Simple: operator, scheduler, LaunchSequence / SpinUp / Launch / fuel default
+    command, fuelSubsystem, the two SPARK MAXes.
+  - Full: adds the robot loop, the binding object with its previous/current
+    edge check, the ParallelRaceGroup + WaitCommand hidden inside
+    `withTimeout(1)`, the default command being interrupted at the press, and
+    the scheduler's step numbers.
+  - Checked against WPILib source first: when the wait ends, the race ends
+    SpinUp with `interrupted = true`, and `Launch.initialize()` runs in the same
+    tick. On release, `Launch.end()` is empty, so the motors keep running until
+    the default command's first `execute()` on the next tick.

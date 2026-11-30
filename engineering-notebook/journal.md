@@ -85,14 +85,19 @@ Conventions:
 
 ## Findings in FIRST's KitBot code
 
-Found by reading the code. **Not yet confirmed** on a robot or in simulation.
+Findings 1–5 were found by reading the code; 6–7 came from the simulation
+tests (2026-11-29, see [howto-sim-tests.md](howto-sim-tests.md)). None are
+confirmed on a real robot yet.
 
-1. **Inline autonomous probably never launches.** `Autos.java:22` uses
-   `driveArcade(() -> 0, () -> 0)` as a "stop" step; the comment says it ends
-   immediately, but `driveArcade` is built with `this.run(...)`, which never
-   finishes. The sequential group should stall there. → Confirm in simulation.
-2. **The two autos differ.** Inline: drive, stop, spin up 1 s, launch 9 s, stop.
-   Classes: drive 0.25 s, launch 10 s, no spin-up.
+1. **Inline autonomous never launches.** *Confirmed in simulation.* `Autos.java:22`
+   uses `driveArcade(() -> 0, () -> 0)` as a "stop" step. The comment says it
+   ends immediately, but `driveArcade` is built with `this.run(...)`, which
+   never finishes. The robot drives about 0.28 s, then does nothing for the
+   rest of autonomous.
+2. **The two autos differ.** *Confirmed in simulation.* Inline is meant to
+   drive, stop, spin up 1 s, launch 9 s, stop (but see 1). Classes drives
+   0.25 s, then launches for 10 s **without spinning up**: fuel is pushed into a
+   launcher that isn't up to speed.
 3. **Dashboard key typos.** Each subsystem posts tuning values to the dashboard
    by name, and the commands read them back by name. Two reads use a name that
    was never posted, so they silently fall back to the constant:
@@ -100,11 +105,29 @@ Found by reading the code. **Not yet confirmed** on a robot or in simulation.
      the posted name is `"Intaking intake roller value"`.
    - Classes `SpinUp` reads `"Launching spin-up feeder value"`; the posted name is
      `"Spin-up feeder roller value"`.
+
+   The simulation can't show this one: the fallback equals the posted value
+   until someone changes the number on the dashboard. That's what makes it
+   nasty: it only shows up *while someone is tuning*.
 4. **REVLib deprecation.** `SparkMax.configure(config, ResetMode, PersistMode)` is
    marked for removal in REVLib 2026.0.5 (18 warnings per project).
 5. **Classes `Launch` and `SpinUp` don't stop motors in `end()`.** They rely on
    the fuel subsystem's default command (`run(stop)`) to take over. This works,
-   but it's easy to miss when debugging.
+   but it's easy to miss when debugging. *Simulation shows the cost:* after the
+   launch button is released, the motors keep running for one more 20 ms loop,
+   until the default command is scheduled.
+6. **In command-based code, an interrupted command doesn't come back.**
+   *(Simulation.)* Hold intake, then press launch: launch takes the fuel
+   subsystem and the intake command is **cancelled**. Release launch while
+   still holding intake, and **everything stops**. `whileTrue` only starts a
+   command when the button *goes down*, so the held intake button does nothing
+   until it's pressed again. This happens in both Inline and Classes. The
+   Timed version resumes intake. Students will ask "I'm holding intake, why did
+   it stop?" This is a good first example for the sequence diagrams.
+7. **"Half speed" isn't half output.** *(Simulation.)* `arcadeDrive(0.5, 0)` gives
+   about 0.24 motor output: `DifferentialDrive` applies a 0.02 deadband, then
+   squares the input: ((0.5 − 0.02) / 0.98)² ≈ 0.24. This is the same in all
+   three versions.
 
 ### Related: the team's `2026FallKitBot` repo, `rat` branch (as of 2026-11-29)
 
@@ -192,6 +215,20 @@ wrong constant? The intake roller spins up correctly, then reverses.* Notes:
   `Drivetrain.java`, `FuelMechanism.java`, `Constants.java` (FIRST's plus
   `AutoConstants`), and `Main.java` (unchanged). Builds, with only the same 18
   REVLib deprecation warnings as FIRST's projects.
+- Mentor request: learn the 2027 replacements for PathWeaver (added to Next steps).
+- **Simulation tests** (`src/test/java/frc/robot/` in all three projects):
+  a harness drives each project's real `Robot` methods with a simulated Driver
+  Station, Xbox buttons and clock, and records the four motors through REV's
+  `SparkMaxSim`. Four scenarios per project write timelines to `build/sim/`.
+  The Timed tests check intended behavior; the FIRST-project tests only record.
+  All 12 pass. Results: findings 1 and 2 confirmed, new findings 6 and 7.
+  - *First attempt hung for 10 minutes.* `SimHooks.stepTiming()` waits for every
+    Notifier, and TimedRobot's own Notifier never answers when a test calls the
+    robot's methods directly. Fixed with `stepTimingAsync()`, plus a 60 s
+    `@Timeout` so a hang fails fast. Found with a thread dump (`jstack`).
+  - *A correction:* switch times can vary by one 20 ms loop between runs. An
+    explanation Claude gave for a 1.52 s (vs 1.50 s) launch start was wrong;
+    one-loop differences shouldn't be read as meaningful.
 
 ---
 
@@ -205,6 +242,20 @@ wrong constant? The intake roller spins up correctly, then reverses.* Notes:
 - [ ] **Mentor:** find out how students fixed the `rat` fuel-direction problem, and whether it was pushed.
 - [ ] **Mentor:** read through `2026KitBotTimed` (start with `Robot.java`) and say whether it reads the way you'd want a beginner to see it.
 - [ ] **Claude:** object diagram, then LaunchSequence sequence and timing diagrams, then the rest of the diagram plan.
-- [ ] Confirm finding 1 (Inline auto stall) in WPILib simulation, and check that the Timed version's autonomous and teleop launch timing match (a JUnit test using WPILib's simulation classes may do both without a robot).
+- [x] Simulation tests for all three versions; finding 1 confirmed, the Timed version checked. *(2026-11-29)*
+- [ ] **Mentor:** try the interactive simulator (`simulateJava`) with a real Xbox controller. A good hands-on check, and a possible student demo.
+- [ ] Optional: run the simulation scenarios against the students' `rat` branch (their CAN ID swap and constants) to check motor directions without a robot.
 - [ ] Later: compare PlantUML vs Mermaid on one real diagram (D5).
+- [ ] **Path planning for 2027 (mentor request, 2026-11-29):** learn the
+      2027 replacements for **PathWeaver** well enough to help students use them.
+      The two alternatives are most likely **PathPlanner** and **Choreo**. To
+      verify against WPILib's 2027 docs and release notes.
+      - The team's `2026Robot` already has both vendordeps
+        (`PathplannerLib-2026.1.2.json`, `ChoreoLib2026.json`), so start by
+        finding how the students used them in 2026.
+      - Questions: what each tool is for, how its autos plug into command-based
+        code (`AutoBuilder` / `NamedCommands` vs Choreo's trajectory API), what
+        changes for 2027/Systemcore, and which fits the team.
+      - Possible deliverables: a howto, and a sequence diagram of "auto selected
+        → path followed → mechanism command triggered at an event marker".
 - [ ] In a few weeks: install WPILib 2027 (and see how much of this carries over).

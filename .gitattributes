@@ -1,0 +1,17 @@
+# Normalize text files to LF in the repository; Git for Windows checks them
+# out with CRLF (core.autocrlf=true), Linux/WSL/Mac get LF.
+* text=auto
+
+# Shell scripts must stay LF or they fail on Linux/Mac/WSL.
+gradlew       text eol=lf
+*.sh          text eol=lf
+
+# Windows batch files must stay CRLF.
+*.bat         text eol=crlf
+*.cmd         text eol=crlf
+
+# Diagram sources are text; rendered output is binary.
+*.puml        text
+*.mmd         text
+*.png         binary
+*.jar         binary

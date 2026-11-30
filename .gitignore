@@ -1,0 +1,14 @@
+# FIRST's original downloads (zip + copyrighted PDF guide) stay local only.
+# See README.md for where to get them.
+downloads/
+
+# Secrets never belong in this repo.
+*.token
+.secrets/
+
+# Editor / OS clutter at the repo root (each robot project has its own
+# WPILib-generated .gitignore for build outputs).
+/.vscode/
+Thumbs.db
+desktop.ini
+*~
